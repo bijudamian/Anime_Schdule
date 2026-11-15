@@ -244,6 +244,7 @@ export default function AnimeCard({ anime, showCountdown = false, viewMode = "al
                         english: anime.english,
                         episodeNumber: anime.episodeNumber,
                         releaseType: anime.releaseType,
+                        airTime: anime.airTime,
                     }}
                     onClose={() => setContextMenu(null)}
                 />

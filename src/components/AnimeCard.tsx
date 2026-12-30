@@ -86,7 +86,7 @@ export default function AnimeCard({ anime, showCountdown = false, viewMode = "al
                 />
 
                 {/* ── Top Info Bar ── */}
-                <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between px-2 py-1 text-xs font-medium text-white"
+                <div className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-2 py-1 text-xs font-medium text-white pointer-events-none"
                     style={{ backgroundColor: "rgba(0, 0, 0, 0.75)" }}>
                     {/* Episode number */}
                     <span className="whitespace-nowrap">
@@ -110,7 +110,7 @@ export default function AnimeCard({ anime, showCountdown = false, viewMode = "al
                                 onToggleRelease(anime.id, nextPreferred);
                             }}
                             title={`Switch to ${anime.releaseType === "SUB" ? "DUB" : "SUB"} release`}
-                            className="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase cursor-pointer transition-transform duration-150 hover:scale-110 ring-1 ring-white/40"
+                            className="relative z-40 pointer-events-auto rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase cursor-pointer transition-transform duration-150 hover:scale-110 ring-1 ring-white/40"
                             style={{
                                 backgroundColor:
                                     anime.releaseType === "SUB"

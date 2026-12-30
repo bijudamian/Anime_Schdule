@@ -15,7 +15,7 @@
   --color-pill-active: #3A75C4;
   --color-delayed-yellow: #f0c040;
   --color-status-green: #4caf50;
-  --font-sans: "Inter", sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 /* ── Base styles ── */
@@ -27,7 +27,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: "Inter", sans-serif;
+  font-family: var(--font-sans);
   margin: 0;
   padding: 0;
 }

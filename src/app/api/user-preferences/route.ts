@@ -9,6 +9,7 @@
 //   • actuallyWatching    — subset the user is actively following
 //   • hiddenAnime         — anime hidden from the dashboard
 //   • savedFilterPresets  — two saved filter preset slots
+//   • releasePreferences — preferred SUB/DUB release per show route
 //
 // Protected: Requires Clerk auth (returns 401 if not signed in)
 // ─────────────────────────────────────────────────────────
@@ -36,6 +37,7 @@ export async function GET() {
                 actuallyWatching: [],
                 hiddenAnime: [],
                 savedFilterPresets: [null, null],
+                releasePreferences: {},
             });
         }
 
@@ -48,6 +50,7 @@ export async function GET() {
                 doc.savedFilters ?? null,
                 null,
             ],
+            releasePreferences: doc.releasePreferences || {},
         });
     } catch (error) {
         console.error("[GET /api/user-preferences] Error:", error);
@@ -63,7 +66,7 @@ export async function PUT(request: Request) {
         }
 
         const body = await request.json();
-        const { watchlist, actuallyWatching, hiddenAnime, savedFilterPresets } = body;
+        const { watchlist, actuallyWatching, hiddenAnime, savedFilterPresets, releasePreferences } = body;
 
         // Validate input
         if (!Array.isArray(watchlist) || !Array.isArray(hiddenAnime)) {
@@ -83,6 +86,9 @@ export async function PUT(request: Request) {
                     actuallyWatching: Array.isArray(actuallyWatching) ? actuallyWatching : [],
                     hiddenAnime,
                     savedFilterPresets: savedFilterPresets ?? [null, null],
+                    releasePreferences: releasePreferences && typeof releasePreferences === "object" && !Array.isArray(releasePreferences)
+                        ? releasePreferences
+                        : {},
                     updatedAt: new Date(),
                 },
                 $setOnInsert: {

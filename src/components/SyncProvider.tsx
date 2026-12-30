@@ -50,8 +50,8 @@ export default function SyncProvider({ children }: { children: React.ReactNode }
         if (isSavingRef.current) return;
         isSavingRef.current = true;
         try {
-            const { watchlist, actuallyWatching, hiddenAnime, savedFilterPresets } = useWatchlistStore.getState();
-            await fetch("/api/user-preferences", {
+            const { watchlist, actuallyWatching, hiddenAnime, savedFilterPresets, releasePreferences } = useWatchlistStore.getState();
+            const res = await fetch("/api/user-preferences", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -59,8 +59,10 @@ export default function SyncProvider({ children }: { children: React.ReactNode }
                     actuallyWatching,
                     hiddenAnime,
                     savedFilterPresets,
+                    releasePreferences,
                 }),
             });
+            if (!res.ok) throw new Error(`Save failed: ${res.status}`);
         } catch (err) {
             console.error("[SyncProvider] Failed to save:", err);
         } finally {
@@ -112,16 +114,23 @@ export default function SyncProvider({ children }: { children: React.ReactNode }
                     dbPresets[1] ?? local.savedFilterPresets[1],
                 ];
 
+                // For releasePreferences: DB wins per show, otherwise keep local
+                const mergedPreferences: Record<string, "SUB" | "DUB"> = {
+                    ...local.releasePreferences,
+                    ...(dbData.releasePreferences || {}),
+                };
+
                 // Update the store with merged data
                 useWatchlistStore.setState({
                     watchlist: mergedWatchlist,
                     actuallyWatching: mergedActuallyWatching,
                     hiddenAnime: mergedHidden,
                     savedFilterPresets: mergedPresets as [typeof mergedPresets[0], typeof mergedPresets[1]],
+                    releasePreferences: mergedPreferences,
                 });
 
                 // Push merged result back to the DB
-                await fetch("/api/user-preferences", {
+                const putRes = await fetch("/api/user-preferences", {
                     method: "PUT",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -129,8 +138,10 @@ export default function SyncProvider({ children }: { children: React.ReactNode }
                         actuallyWatching: mergedActuallyWatching,
                         hiddenAnime: mergedHidden,
                         savedFilterPresets: mergedPresets,
+                        releasePreferences: mergedPreferences,
                     }),
                 });
+                if (!putRes.ok) throw new Error(`Merge save failed: ${putRes.status}`);
             } catch (err) {
                 console.error("[SyncProvider] Failed to load from DB:", err);
             }

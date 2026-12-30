@@ -180,7 +180,7 @@ async function fetchSchedule(weekOffset: number): Promise<TimetableShow[]> {
 }
 
 export default function Timetable() {
-    const { watchlist, actuallyWatching, hiddenAnime, unhideAnime, clearHidden, savedFilterPresets } = useWatchlistStore();
+    const { watchlist, actuallyWatching, hiddenAnime, unhideAnime, clearHidden, savedFilterPresets, releasePreferences, setReleasePreference } = useWatchlistStore();
 
     // Use state to force the client date to hydrate perfectly and roll over at midnight
     const [currentTime, setCurrentTime] = useState<Date | null>(null);
@@ -269,10 +269,45 @@ export default function Timetable() {
 
         let normalized = data.map(normalizeShow);
 
+        // Mark shows that also have a DUB variant so watchlist cards can offer the toggle
+        const dubIds = new Set(
+            data.filter((s) => (s.airType || "").toLowerCase() === "dub").map((s) => s.route)
+        );
+        normalized = normalized.map((s) => ({
+            ...s,
+            hasDubVariant: dubIds.has(s.id),
+        }));
+
         // Filter out hidden anime
         normalized = normalized.filter((s) => !hiddenAnime.includes(s.id));
 
         // Apply filters
+        // In the watchlist view, collapse SUB/DUB pairs into one card per show.
+        // The preferred release type (default SUB) drives the episode number, air time,
+        // countdown and download actions shown on that card.
+        const isWatchlistView = filters.showWatchlistOnly || filters.showActuallyWatching;
+        if (isWatchlistView) {
+            const byRoute = new Map<string, AnimeCardData>();
+            for (const show of normalized) {
+                if (!watchlist.includes(show.id)) continue;
+                const existing = byRoute.get(show.id);
+                if (!existing) {
+                    byRoute.set(show.id, show);
+                    continue;
+                }
+                const preferred = releasePreferences[show.id] ?? "SUB";
+                const existingMatches = existing.releaseType === preferred;
+                const incomingMatches = show.releaseType === preferred;
+                if (incomingMatches && !existingMatches) {
+                    byRoute.set(show.id, show);
+                } else if (incomingMatches === existingMatches &&
+                    new Date(show.airTime).getTime() > new Date(existing.airTime).getTime()) {
+                    // Keep the latest airing entry among equals (e.g. multiple DUBs in one week)
+                    byRoute.set(show.id, show);
+                }
+            }
+            normalized = Array.from(byRoute.values());
+        }
         if (filters.showWatchlistOnly) {
             normalized = normalized.filter((s) => watchlist.includes(s.id));
         }
@@ -304,7 +339,7 @@ export default function Timetable() {
         }
 
         return buildWeekSchedule(normalized, now, weekOffset, selectedDayIndex);
-    }, [data, filters, watchlist, actuallyWatching, hiddenAnime, currentTime, weekOffset, selectedDayIndex]);
+    }, [data, filters, watchlist, actuallyWatching, hiddenAnime, releasePreferences, currentTime, weekOffset, selectedDayIndex]);
 
     // Build a deduplicated list of hidden anime with titles for the FilterBar bubble
     // Groups multiple route IDs (e.g. SUB + DUB) under a single title
@@ -495,7 +530,7 @@ export default function Timetable() {
                                     const isCurrentWeekToday = day.isToday && weekOffset === 0;
                                     if (!isCurrentWeekToday) {
                                         return day.shows.map((anime, index) => (
-                                            <AnimeCard key={`${anime.id}-${anime.airTime}-${anime.releaseType}-${index}`} anime={anime} showCountdown={false} viewMode={viewMode} />
+                                            <AnimeCard key={`${anime.id}-${anime.airTime}-${anime.releaseType}-${index}`} anime={anime} showCountdown={false} viewMode={viewMode} preferredRelease={releasePreferences[anime.id]} onToggleRelease={setReleasePreference} />
                                         ));
                                     }
 
@@ -522,7 +557,7 @@ export default function Timetable() {
                                             );
                                         }
                                         elements.push(
-                                            <AnimeCard key={`${anime.id}-${anime.airTime}-${anime.releaseType}-${index}`} anime={anime} showCountdown={true} viewMode={viewMode} />
+                                            <AnimeCard key={`${anime.id}-${anime.airTime}-${anime.releaseType}-${index}`} anime={anime} showCountdown={true} viewMode={viewMode} preferredRelease={releasePreferences[anime.id]} onToggleRelease={setReleasePreference} />
                                         );
                                     });
 

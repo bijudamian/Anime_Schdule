@@ -12,9 +12,18 @@ import type { FilterState } from "@/types/types";
 /** Two preset slots for saved filters */
 type FilterPresets = [FilterState | null, FilterState | null];
 
+/** Preferred release type ("SUB" | "DUB") keyed by show route */
+type ReleasePreferences = Record<string, "SUB" | "DUB">;
+
 interface WatchlistState {
     /** Array of anime route IDs the user is watching */
     watchlist: string[];
+
+    /** Preferred release type per show, used to collapse SUB/DUB cards in the watchlist */
+    releasePreferences: ReleasePreferences;
+
+    /** Set the preferred release type for a show */
+    setReleasePreference: (id: string, releaseType: "SUB" | "DUB") => void;
 
     /** Toggle an anime in/out of the watchlist */
     toggleAnime: (id: string) => void;
@@ -75,10 +84,15 @@ export const useWatchlistStore = create<WatchlistState>()(
     persist(
         (set, get) => ({
             watchlist: [],
+            releasePreferences: {},
             actuallyWatching: [],
             hiddenAnime: [],
             savedFilters: null,
             savedFilterPresets: [null, null] as FilterPresets,
+
+            setReleasePreference: (id: string, releaseType: "SUB" | "DUB") => {
+                set({ releasePreferences: { ...get().releasePreferences, [id]: releaseType } });
+            },
 
             toggleAnime: (id: string) => {
                 const current = get().watchlist;
@@ -163,7 +177,7 @@ export const useWatchlistStore = create<WatchlistState>()(
         {
             name: "anime-watchlist", // localStorage key
             storage: createJSONStorage(() => localStorage),
-            version: 2,
+            version: 3,
             migrate: (persisted: unknown, version: number) => {
                 const state = persisted as Record<string, unknown>;
                 if (version === 0 || !state.savedFilterPresets) {
@@ -175,6 +189,12 @@ export const useWatchlistStore = create<WatchlistState>()(
                     // Add actuallyWatching if missing
                     if (!state.actuallyWatching) {
                         state.actuallyWatching = [];
+                    }
+                }
+                if (version < 3) {
+                    // Add releasePreferences if missing
+                    if (!state.releasePreferences) {
+                        state.releasePreferences = {};
                     }
                 }
                 return state as unknown as WatchlistState;

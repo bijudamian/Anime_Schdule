@@ -61,6 +61,8 @@ export interface AnimeCardData {
     statusText: string | null;
     donghua: boolean;
     dayOfWeek: number; // 0 = Monday, 6 = Sunday
+    /** True when this show has a DUB variant in the same week's timetable */
+    hasDubVariant?: boolean;
 }
 
 /** A day's schedule — grouped anime cards */

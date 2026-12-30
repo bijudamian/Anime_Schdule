@@ -28,12 +28,16 @@ interface AnimeCardProps {
     showCountdown?: boolean;
     /** Controls click behavior based on which tab we're on */
     viewMode?: ViewMode;
+    /** User's preferred release type for this show */
+    preferredRelease?: "SUB" | "DUB";
+    /** Switch this show between SUB and DUB in the watchlist */
+    onToggleRelease?: (id: string, releaseType: "SUB" | "DUB") => void;
 }
 
 /** Base URL for AnimeSchedule CDN images */
 const CDN_BASE = "https://img.animeschedule.net/production/assets/public/img/";
 
-export default function AnimeCard({ anime, showCountdown = false, viewMode = "all" }: AnimeCardProps) {
+export default function AnimeCard({ anime, showCountdown = false, viewMode = "all", preferredRelease, onToggleRelease }: AnimeCardProps) {
     const { isWatching, toggleAnime, toggleHidden, isActuallyWatching, toggleActuallyWatching } = useWatchlistStore();
     const watched = isWatching(anime.id);
     const actuallyWatching = isActuallyWatching(anime.id);
@@ -97,18 +101,40 @@ export default function AnimeCard({ anime, showCountdown = false, viewMode = "al
                         )}
                     </span>
 
-                    {/* Release type: SUB / DUB / RAW */}
-                    <span className="rounded px-1 py-0.5 text-[10px] font-semibold uppercase"
-                        style={{
-                            backgroundColor:
-                                anime.releaseType === "SUB"
-                                    ? "rgba(58, 117, 196, 0.6)"
-                                    : anime.releaseType === "DUB"
-                                        ? "rgba(76, 175, 80, 0.6)"
-                                        : "rgba(100, 100, 100, 0.6)",
-                        }}>
-                        {anime.releaseType}
-                    </span>
+                    {/* Release type badge — in the watchlist, click to toggle SUB/DUB */}
+                    {viewMode !== "all" && anime.hasDubVariant && onToggleRelease ? (
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                const nextPreferred = (preferredRelease ?? "SUB") === "SUB" ? "DUB" : "SUB";
+                                onToggleRelease(anime.id, nextPreferred);
+                            }}
+                            title={`Switch to ${anime.releaseType === "SUB" ? "DUB" : "SUB"} release`}
+                            className="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase cursor-pointer transition-transform duration-150 hover:scale-110 ring-1 ring-white/40"
+                            style={{
+                                backgroundColor:
+                                    anime.releaseType === "SUB"
+                                        ? "rgba(58, 117, 196, 0.8)"
+                                        : anime.releaseType === "DUB"
+                                            ? "rgba(76, 175, 80, 0.8)"
+                                            : "rgba(100, 100, 100, 0.8)",
+                            }}
+                        >
+                            {anime.releaseType}
+                        </button>
+                    ) : (
+                        <span className="rounded px-1 py-0.5 text-[10px] font-semibold uppercase"
+                            style={{
+                                backgroundColor:
+                                    anime.releaseType === "SUB"
+                                        ? "rgba(58, 117, 196, 0.6)"
+                                        : anime.releaseType === "DUB"
+                                            ? "rgba(76, 175, 80, 0.6)"
+                                            : "rgba(100, 100, 100, 0.6)",
+                            }}>
+                            {anime.releaseType}
+                        </span>
+                    )}
                 </div>
 
                 {/* ── Delayed / Hiatus Status Bar ── */}
@@ -228,6 +254,13 @@ export default function AnimeCard({ anime, showCountdown = false, viewMode = "al
                 {actuallyWatching && viewMode === "watchlist" && (
                     <div className="absolute top-[26px] right-1 z-20 pointer-events-none">
                         <Eye className="h-4 w-4 text-emerald-400 drop-shadow" />
+                    </div>
+                )}
+
+                {/* ── DUB availability hint (watchlist view) ── */}
+                {viewMode !== "all" && anime.hasDubVariant && onToggleRelease && (
+                    <div className="absolute bottom-9 right-1.5 z-20 pointer-events-none rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-300">
+                        ⇄ {anime.releaseType === "SUB" ? "DUB" : "SUB"}
                     </div>
                 )}
             </div>
